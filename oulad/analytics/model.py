@@ -33,7 +33,7 @@ REASONS = {
     "clicks_total": "few clicks so far ({v:.0f})",
     "clicks_last_2w": "little activity in the last two weeks ({v:.0f} clicks)",
     "clicks_prev_2w": "little activity in the two weeks before that ({v:.0f} clicks)",
-    "clicks_before_start": "did not look at the site before the start ({v:.0f} clicks)",
+    "clicks_before_start": "little or no use of the site before the start ({v:.0f} clicks)",
     "active_days_total": "active on few days so far ({v:.0f})",
     "active_days_last_2w": "active on few days in the last two weeks ({v:.0f})",
     "weeks_active": "active in few weeks so far ({v:.0f})",
@@ -57,6 +57,19 @@ REASONS = {
     "clicks_vs_cohort_median": "clicks at {v:.1f} times the class median",
     "education_level": "prior education level {v:.0f} on a 0-4 scale",
 }
+# the direction each wording describes: +1 "a lot of this", -1 "little of this". The inputs overlap, so a fitted
+# coefficient can point the other way (more quiz clicks, more risk); such a part of the score is not given as a
+# reason, because "little use of quizzes (1607 clicks)" would be false.
+WORDED = {**{c: -1 for c in FEATURES},
+          **{c: 1 for c in ("days_since_last_active", "n_due", "n_banked", "n_missed", "n_late", "num_of_prev_attempts",
+                            "studied_credits", "avg_days_late")}}
+# test intake -> the 2013 intakes whose final results were out when it was scored. Intakes start in February (B)
+# and October (J) and last about nine months, so October 2013 results came out around June 2014: after every
+# cut-off day of February 2014, before October 2014. The February 2014 classes last 234 to 241 days and so ended
+# around the end of September 2014, just before October 2014 began; OULAD does not say when their results were
+# released, so they are left out of the main comparison and added in a second one.
+RESULTS_KNOWN = {"2014B": ["2013B"], "2014J": ["2013B", "2013J"]}
+WITH_FEBRUARY_2014 = {"2014J": ["2013B", "2013J", "2014B"]}
 
 
 def prepare(df: pd.DataFrame) -> pd.DataFrame:
@@ -125,8 +138,15 @@ class Linear:
         """coefficient x standardised value: how far each feature moves the log-odds from the average student."""
         return self._z(x) * self.model.coef_[0]
 
+    def wording_holds(self, x: pd.DataFrame) -> pd.DataFrame:
+        """True where the sentence in REASONS is true of the student: the value lies on the worded side of the
+        training mean, or, for a missing-value indicator, the value really is missing."""
+        raw = self._raw(x).reindex(columns=self.columns)
+        return pd.DataFrame({c: raw[c] == 1 if c.endswith("_missing") else WORDED[c] * (raw[c] - self.mean[c]) > 0
+                             for c in self.columns}, index=x.index)
+
     def reasons(self, x: pd.DataFrame, top: int = 3) -> list[list[str]]:
-        contrib = self.contributions(x)
+        contrib = self.contributions(x).where(self.wording_holds(x), 0.0)
         out = []
         for i in range(len(x)):
             row = contrib.iloc[i]
@@ -286,6 +306,24 @@ def run_cutoff(df: pd.DataFrame, cutoff: int, n_boot: int = 300) -> tuple[dict, 
     for k in range(3):
         scored[f"reason_{k + 1}"] = [r[k] if len(r) > k else "" for r in reasons]
     return res, scored
+
+
+def known_in_time(df: pd.DataFrame, cutoff: int, n_boot: int = 300, training: dict[str, list[str]] = RESULTS_KNOWN) -> dict:
+    """The same models per 2014 intake, trained only on intakes that had finished when it was scored."""
+    d = prepare(df[df["cutoff_day"] == cutoff])
+    out = {}
+    for intake, known in training.items():
+        test = d[d["code_presentation"] == intake]
+        train = d[d["code_presentation"].isin(known) & ~d["student_key"].isin(set(test["student_key"]))]
+        x_tr, x_te, y = design(train), design(test), test["at_risk"].to_numpy()
+        scores = {"rule_recent_clicks_ranking": rank_recent_clicks(test), "rule_previous_score": rank_previous_score(test),
+                  "logistic_regression": Linear().fit(x_tr, train["at_risk"]).predict(x_te),
+                  "gradient_boosting": boosted(x_tr, train["at_risk"]).predict_proba(x_te.to_numpy())[:, 1]}
+        out[intake] = {"trained_on": known, "train_rows": int(len(train)), "modules_in_training": sorted(set(train["code_module"])),
+                       "models": {k: evaluate(y, s, test["mp_key"].to_numpy(), n_boot=n_boot) for k, s in scores.items()},
+                       "gradient_boosting_vs_logistic_regression": M.paired_bootstrap(
+                           M.average_precision, y, scores["gradient_boosting"], scores["logistic_regression"], n_boot, SEED)}
+    return out
 
 
 def shuffled_label_canary(df: pd.DataFrame, cutoff: int, repeats: int = 5) -> dict:

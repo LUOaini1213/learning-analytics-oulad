@@ -1,6 +1,6 @@
 MpKey,Dimension,Band,Students,AtRisk,StudentsWithRate,Suppressed
 AAA-2013J,age_band,0-35,179,53,179,0
-AAA-2013J,age_band,35-55,178,48,178,0
+AAA-2013J,age_band,35-55,178,,,0
 AAA-2013J,age_band,55<=,26,,,0
 AAA-2013J,disability,N,360,92,360,0
 AAA-2013J,disability,Y,23,13,23,0
@@ -8,7 +8,7 @@ AAA-2013J,gender,F,149,46,149,0
 AAA-2013J,gender,M,234,59,234,0
 AAA-2013J,highest_education,A Level or Equivalent,194,56,194,0
 AAA-2013J,highest_education,HE Qualification,98,26,98,0
-AAA-2013J,highest_education,Lower Than A Level,83,22,83,0
+AAA-2013J,highest_education,Lower Than A Level,83,,,0
 AAA-2013J,highest_education,Post Graduate Qualification,8,,,0
 AAA-2013J,imd_band,0-10%,13,,,0
 AAA-2013J,imd_band,10-20%,23,9,23,0
@@ -108,10 +108,10 @@ BBB-2014B,imd_band,50-60%,138,62,138,0
 BBB-2014B,imd_band,60-70%,123,65,123,0
 BBB-2014B,imd_band,70-80%,122,70,122,0
 BBB-2014B,imd_band,80-90%,132,47,132,0
-BBB-2014B,imd_band,90-100%,101,38,101,0
+BBB-2014B,imd_band,90-100%,101,,,0
 BBB-2014B,imd_band,Not recorded,13,,,0
 BBB-2014J,age_band,0-35,1513,806,1513,0
-BBB-2014J,age_band,35-55,774,331,774,0
+BBB-2014J,age_band,35-55,774,,,0
 BBB-2014J,age_band,55<=,5,,,0
 BBB-2014J,disability,N,2102,1026,2102,0
 BBB-2014J,disability,Y,190,114,190,0
@@ -120,7 +120,7 @@ BBB-2014J,gender,M,274,144,274,0
 BBB-2014J,highest_education,A Level or Equivalent,938,405,938,0
 BBB-2014J,highest_education,HE Qualification,295,111,295,0
 BBB-2014J,highest_education,Lower Than A Level,1023,600,1023,0
-BBB-2014J,highest_education,No Formal quals,31,24,31,0
+BBB-2014J,highest_education,No Formal quals,31,,,0
 BBB-2014J,highest_education,Post Graduate Qualification,5,,,0
 BBB-2014J,imd_band,0-10%,293,177,293,0
 BBB-2014J,imd_band,10-20%,286,157,286,0
@@ -144,7 +144,7 @@ CCC-2014B,highest_education,A Level or Equivalent,874,552,874,0
 CCC-2014B,highest_education,HE Qualification,424,244,424,0
 CCC-2014B,highest_education,Lower Than A Level,573,448,573,0
 CCC-2014B,highest_education,No Formal quals,14,,,0
-CCC-2014B,highest_education,Post Graduate Qualification,51,19,51,0
+CCC-2014B,highest_education,Post Graduate Qualification,51,,,0
 CCC-2014B,imd_band,0-10%,166,127,166,0
 CCC-2014B,imd_band,10-20%,174,119,174,0
 CCC-2014B,imd_band,20-30%,211,159,211,0
@@ -236,7 +236,7 @@ DDD-2014B,highest_education,A Level or Equivalent,561,318,561,0
 DDD-2014B,highest_education,HE Qualification,179,93,179,0
 DDD-2014B,highest_education,Lower Than A Level,464,325,464,0
 DDD-2014B,highest_education,No Formal quals,9,,,0
-DDD-2014B,highest_education,Post Graduate Qualification,15,5,15,0
+DDD-2014B,highest_education,Post Graduate Qualification,15,,,0
 DDD-2014B,imd_band,0-10%,113,72,113,0
 DDD-2014B,imd_band,10-20%,115,84,115,0
 DDD-2014B,imd_band,20-30%,126,79,126,0
@@ -259,7 +259,7 @@ DDD-2014J,highest_education,A Level or Equivalent,857,454,857,0
 DDD-2014J,highest_education,HE Qualification,300,137,300,0
 DDD-2014J,highest_education,Lower Than A Level,616,403,616,0
 DDD-2014J,highest_education,No Formal quals,13,,,0
-DDD-2014J,highest_education,Post Graduate Qualification,17,5,17,0
+DDD-2014J,highest_education,Post Graduate Qualification,17,,,0
 DDD-2014J,imd_band,0-10%,139,96,139,0
 DDD-2014J,imd_band,10-20%,176,124,176,0
 DDD-2014J,imd_band,20-30%,200,120,200,0
@@ -318,7 +318,7 @@ EEE-2014B,imd_band,80-90%,72,40,72,0
 EEE-2014B,imd_band,90-100%,60,21,60,0
 EEE-2014B,imd_band,Not recorded,18,5,18,0
 EEE-2014J,age_band,0-35,919,392,919,0
-EEE-2014J,age_band,35-55,261,109,261,0
+EEE-2014J,age_band,35-55,261,,,0
 EEE-2014J,age_band,55<=,8,,,0
 EEE-2014J,disability,N,1124,467,1124,0
 EEE-2014J,disability,Y,64,37,64,0
@@ -328,7 +328,7 @@ EEE-2014J,highest_education,A Level or Equivalent,526,203,526,0
 EEE-2014J,highest_education,HE Qualification,242,87,242,0
 EEE-2014J,highest_education,Lower Than A Level,397,202,397,0
 EEE-2014J,highest_education,No Formal quals,8,,,0
-EEE-2014J,highest_education,Post Graduate Qualification,15,6,15,0
+EEE-2014J,highest_education,Post Graduate Qualification,15,,,0
 EEE-2014J,imd_band,0-10%,85,51,85,0
 EEE-2014J,imd_band,10-20%,120,61,120,0
 EEE-2014J,imd_band,20-30%,119,66,119,0
@@ -350,7 +350,7 @@ FFF-2013B,gender,M,1302,679,1302,0
 FFF-2013B,highest_education,A Level or Equivalent,701,330,701,0
 FFF-2013B,highest_education,HE Qualification,219,81,219,0
 FFF-2013B,highest_education,Lower Than A Level,657,403,657,0
-FFF-2013B,highest_education,No Formal quals,21,14,21,0
+FFF-2013B,highest_education,No Formal quals,21,,,0
 FFF-2013B,highest_education,Post Graduate Qualification,16,,,0
 FFF-2013B,imd_band,0-10%,155,111,155,0
 FFF-2013B,imd_band,10-20%,168,103,168,0
@@ -364,7 +364,7 @@ FFF-2013B,imd_band,80-90%,122,50,122,0
 FFF-2013B,imd_band,90-100%,144,60,144,0
 FFF-2013B,imd_band,Not recorded,95,31,95,0
 FFF-2013J,age_band,0-35,1722,912,1722,0
-FFF-2013J,age_band,35-55,552,273,552,0
+FFF-2013J,age_band,35-55,552,,,0
 FFF-2013J,age_band,55<=,9,,,0
 FFF-2013J,disability,N,2089,1064,2089,0
 FFF-2013J,disability,Y,194,124,194,0
@@ -419,7 +419,7 @@ FFF-2014J,gender,M,1919,1026,1919,0
 FFF-2014J,highest_education,A Level or Equivalent,998,487,998,0
 FFF-2014J,highest_education,HE Qualification,301,114,301,0
 FFF-2014J,highest_education,Lower Than A Level,1031,628,1031,0
-FFF-2014J,highest_education,No Formal quals,21,15,21,0
+FFF-2014J,highest_education,No Formal quals,21,,,0
 FFF-2014J,highest_education,Post Graduate Qualification,14,,,0
 FFF-2014J,imd_band,0-10%,263,169,263,0
 FFF-2014J,imd_band,10-20%,279,174,279,0

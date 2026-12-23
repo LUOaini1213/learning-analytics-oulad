@@ -39,6 +39,8 @@ def run(lake: Lake, out: Path, fast: bool = False) -> dict:
     res, scored = {"cutoffs": {}, "features": model.FEATURES, "protected_attributes_not_used": model.PROTECTED}, []
     for c in CUTOFFS:
         r, s = model.run_cutoff(features, c, n_boot)
+        r["results_known_in_time"] = model.known_in_time(features, c, n_boot)
+        r["october_2014_with_february_2014_in_training"] = model.known_in_time(features, c, n_boot, model.WITH_FEBRUARY_2014)["2014J"]
         res["cutoffs"][str(c)] = r
         scored.append(s)
         print(f"day {c}: " + ", ".join(f"{k} {v['pr_auc']:.3f}" for k, v in r["models"].items()), flush=True)

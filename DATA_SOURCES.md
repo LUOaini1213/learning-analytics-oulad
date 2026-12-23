@@ -1,6 +1,6 @@
 # Data sources
 
-Personal portfolio project; not affiliated with or endorsed by ITE, the Open University or Microsoft.
+Personal portfolio project; not affiliated with or endorsed by the Open University or Microsoft.
 Every external source used in this repository is listed here with where it was read, when, and under what licence.
 
 ## Data
@@ -9,7 +9,7 @@ Every external source used in this repository is listed here with where it was r
 |---|---|---|---|---|---|
 | Open University Learning Analytics Dataset (OULAD), archive `open+university+learning+analytics+dataset.zip` | The Open University (Knowledge Media Institute), distributed by the UCI Machine Learning Repository | https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset | 2026-11-23 | CC BY 4.0 | Everything. Downloaded by `scripts/fetch_data.py`; hashes in `data/source_manifest.json` |
 | OULAD description page (table and column definitions) | The Open University | https://research.stem.open.ac.uk/ouanalyse/open-dataset-more/ | 2026-11-23 | page content; dataset "released under CC-BY 4.0 license" | Column meanings, the exam-date rule, the banked-assessment flag |
-| OULAD download page | The Open University | https://research.stem.open.ac.uk/ouanalyse/dataset/ | 2026-11-23 | n/a | Confirms the publisher's own download link. The address given in the project brief, `analyse.kmi.open.ac.uk/open_dataset`, now redirects to `research.stem.open.ac.uk/ouanalyse/` |
+| OULAD download page | The Open University | https://research.stem.open.ac.uk/ouanalyse/dataset/ | 2026-11-23 | n/a | Confirms the publisher's own download link. The dataset's earlier address, `analyse.kmi.open.ac.uk/open_dataset`, now redirects to `research.stem.open.ac.uk/ouanalyse/` |
 
 Licence statements as read:
 

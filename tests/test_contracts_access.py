@@ -1,5 +1,7 @@
 """Data contracts (each rule must fail on a planted defect) and the role-based access views."""
+import csv
 import random
+from pathlib import Path
 
 import pytest
 
@@ -170,8 +172,39 @@ def test_small_cells_are_withheld_with_complementary_suppression():
     # age bands: 23, 7, 6 students -> nothing withheld, but at-risk counts are small in two of them
     assert got[("age_band", "0-35")] == (23, 11, None)
     assert got[("age_band", "35-55")] == (7, None, None) and got[("age_band", "55<=")] == (6, None, None)
-    # gender: 20 M, 16 F -> shown; F has 3 at risk -> rate withheld
-    assert got[("gender", "M")] == (20, 8, None) and got[("gender", "F")] == (16, None, None)
+    # gender: 20 M, 16 F -> shown; F has 3 at risk -> withheld, and so is M, or F would be 11 at risk in all minus 8
+    assert got[("gender", "M")] == (20, None, None) and got[("gender", "F")] == (16, None, None)
+
+
+def test_at_risk_counts_resist_differencing():
+    rng = random.Random(11)
+    singles = 0
+    for trial in range(40):
+        cells = {b: (rng.choice([6, 9, 30]), rng.choice([0, 2, 5, 9, 20])) for b in ("0-35", "35-55", "55<=")}
+        con = _dim(MemLake(), [("M1", "M", b, r, n) for b, (ok, bad) in cells.items() for r, n in ((0, ok), (1, bad)) if n])
+        got = {b: k for _, d, b, _, k, _, _ in rows(con, "select * from access.mgmt_outcomes_by_group") if d == "age_band"}
+        assert not access.recoverable_by_differencing(got, sum(bad for _, bad in cells.values())), (trial, cells)
+        singles += sum(bad < 5 for _, bad in cells.values()) == 1
+        for b, k in got.items():
+            assert k is None or k == cells[b][1] >= 5
+        if all(bad >= 5 for _, bad in cells.values()):
+            assert None not in got.values()                      # nothing is withheld without need
+    assert singles > 5                                           # the case that needs a second hidden cell did occur
+
+
+def test_committed_group_table_cannot_be_differenced():
+    data = Path(__file__).resolve().parent.parent / "dashboard" / "data"
+    total = {r["MpKey"]: r for r in csv.DictReader(open(data / "agg_outcome.csv", encoding="utf-8"))}
+    groups = {}
+    for r in csv.DictReader(open(data / "agg_outcome_by_group.csv", encoding="utf-8")):
+        groups.setdefault((r["MpKey"], r["Dimension"]), []).append(r)
+    assert len(groups) == 22 * 5
+    for (mp, dim), cells in groups.items():
+        t = total[mp]
+        for col, whole in (("Students", int(t["Students"])), ("AtRisk", int(t["Withdrawn"]) + int(t["Failed"]))):
+            shown = {c["Band"]: int(c[col]) if c[col] else None for c in cells}
+            assert not access.recoverable_by_differencing(shown, whole), (mp, dim, col)
+
 
 def test_gender_breakdown_with_one_small_cell_hides_two_cells():
     con = _dim(MemLake(), [("M1", "M", "0-35", 0, 20), ("M1", "F", "0-35", 0, 3)])

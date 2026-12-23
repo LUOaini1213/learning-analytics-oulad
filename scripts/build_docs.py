@@ -138,6 +138,17 @@ def table(name: str, res: dict) -> str:
             g = r["models"]["gradient_boosting"]
             rows.append(f"| {c} | {g['n']:,} | {g['prevalence'] * 100:.1f}% | {r['split']['train_rows']:,} | {r['split']['train_rows_dropped_for_overlap']:,} |")
         return "\n".join(rows)
+    if name == "model_in_time":
+        intakes = {"2014B": "February 2014", "2014J": "October 2014"}
+        rows = ["| Cut-off day | Intake scored | Trained on | Model | PR-AUC (95% interval) | Top 20% of each class: precision / recall |",
+                "|---|---|---|---|---|---|"]
+        for c, r in model["cutoffs"].items():
+            for intake, t in r["results_known_in_time"].items():
+                for m, label in MODEL_NAMES.items():
+                    v, w = t["models"][m], t["models"][m]["top20"]["within_presentation"]
+                    rows.append(f"| {c} | {intakes[intake]} ({v['n']:,}) | {', '.join(t['trained_on'])} | {label} | {v['pr_auc']:.3f} "
+                                f"({v['pr_auc_ci'][0]:.3f} to {v['pr_auc_ci'][1]:.3f}) | {w['precision']:.2f} / {w['recall']:.2f} |")
+        return "\n".join(rows)
     if name == "model_vs_baseline":
         rows = ["| Cut-off day | Best baseline | PR-AUC gain of gradient boosting (95% interval) | Gain in recall at top 20% (95% interval) |", "|---|---|---|---|"]
         for c, r in model["cutoffs"].items():

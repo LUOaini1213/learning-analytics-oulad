@@ -3,7 +3,8 @@
 --   primary suppression        a cell with fewer than 5 students, or an at-risk count (or its complement)
 --                              below 5, is withheld;
 --   complementary suppression  if exactly one cell in a breakdown is withheld, the smallest remaining cell
---                              is withheld too, so the hidden value cannot be recovered from the total.
+--                              is withheld too, so the hidden value cannot be recovered from the total. This is
+--                              done once for the student counts and once for the at-risk counts.
 create or replace view access.mgmt_outcomes as
 with base as (
     select d.mp_key,
@@ -56,14 +57,26 @@ decided as (
     select f.*,
            (f.primary_n or (f.n_primary = 1 and f.rank_among_shown = 1)) as hide_n
     from flagged f
+),
+at_risk as (
+    select d.*,
+           not d.hide_n and d.n_with_result = d.n_students and d.n_at_risk >= 5
+               and d.n_students - d.n_at_risk >= 5 as safe_r
+    from decided d
+),
+at_risk_ranked as (
+    select a.*,
+           sum(case when a.safe_r then 0 else 1 end) over (partition by a.mp_key, a.dimension) as n_hidden_r,
+           row_number() over (partition by a.mp_key, a.dimension
+                              order by case when a.safe_r then 0 else 1 end, a.n_at_risk, a.band) as rank_r
+    from at_risk a
 )
 select d.mp_key, d.dimension, d.band,
        case when not d.hide_n then d.n_students end as n_students,
-       case when not d.hide_n and d.n_with_result = d.n_students and d.n_at_risk >= 5
-                 and d.n_students - d.n_at_risk >= 5 then d.n_at_risk end as n_at_risk,
+       case when d.safe_r and not (d.n_hidden_r = 1 and d.rank_r = 1) then d.n_at_risk end as n_at_risk,
        d.hide_n as suppressed,
        case when d.primary_n then 'primary' when d.hide_n then 'complementary' end as suppression_reason
-from decided d
+from at_risk_ranked d
 cross join run.session s
 where s.app_role in ('management', 'data_engineer');
 

@@ -1,7 +1,7 @@
 # learning-analytics-oulad
 
 > **Read this first.** Personal portfolio project on public data, built with AI assistance. It is independent: not
-> affiliated with, commissioned by or endorsed by the Institute of Technical Education (ITE) or the Open University,
+> affiliated with, commissioned by or endorsed by the Open University or any other institution,
 > and it uses no non-public information. Nothing here is in production use. Every input is labelled REAL, DERIVED,
 > ASSUMPTION, ILLUSTRATIVE or SYNTHETIC in the [provenance table](#provenance). Author: Wenjie Luo (GitHub LUOaini1213).
 
@@ -12,12 +12,13 @@ A data pipeline and learning analytics on the Open University Learning Analytics
 rows of daily clicks from a UK distance-learning university. The published extract is replayed **week by week**, as a
 term would unfold, through bronze, silver and gold layers held as Delta Lake tables, with data contracts, a quarantine
 for rejected rows, lineage events, failure drills and role-based access. On top sit descriptive analysis, clustering
-of early engagement, an early-warning model evaluated the way a lecturer would use it, and a three-page Power BI
+of early engagement, an early-warning model tested on later intakes, and a three-page Power BI
 project written as text.
 
-**The data is not from Singapore and not from a vocational college.** No public student-level dataset from a
-Singapore institution exists, so OULAD stands in. What that means for transfer is set out under
-[Limits](#limits-and-what-does-not-transfer).
+**The data is not from Singapore and not from a vocational college.** The author knows of no public student-level
+dataset from a Singapore institution, so OULAD stands in. The stakeholders, their requirements and the teaching
+assignments are invented, and the Power BI project has never been opened in Power BI Desktop. What does not transfer
+is set out under [Limits](#limits-and-what-does-not-transfer).
 
 ## Headline results
 
@@ -32,9 +33,10 @@ Singapore institution exists, so OULAD stands in. What that means for transfer i
   {{pipeline.json:asof_equivalence.rows_compared|int}} student-cut-off rows
   ({{pipeline.json:asof_equivalence.feature_columns_compared|int}} columns compared). A separate detector rewrites
   everything dated on or after the cut-off, rebuilds the features on the full data, and finds no column that moves.
+  Both rest on the assumption that a record arrives in the week it is dated.
 - **The source has no primary key for clicks.** {{pipeline.json:clicks.rows_folded_into_daily_totals|int}} click rows
-  share a student, material and day with another row. They are added up, not treated as duplicates;
-  de-duplicating them would drop about a fifth of the rows.
+  are a second or later row for the same student, material and day. They are added up, not treated as duplicates;
+  keeping one row for each would drop about a fifth of the rows.
 - **Late-arriving records are held, then released.** During the replay up to
   {{pipeline.json:quarantine.peak_rows_during_replay|int}} real rows (assessment results carried over
   from an earlier attempt and dated the day before the start, for students who registered later) waited in
@@ -43,20 +45,27 @@ Singapore institution exists, so OULAD stands in. What that means for transfer i
 - **Failure drills.** {{drills.json:n_detected|int}} of {{drills.json:n_fault_drills|int}} injected faults were
   detected and {{drills.json:n_recovered_to_clean_state|int}} of {{drills.json:n_drills|int}} drills ended with the
   lake identical to a clean run (run on the committed sample).
-- **Early warning, day 28.** On presentations from 2014, with a model trained on 2013, gradient boosting reaches a
-  PR-AUC of {{model.json:cutoffs.28.models.gradient_boosting.pr_auc|.3f}} against
-  {{model.json:cutoffs.28.models.logistic_regression.pr_auc|.3f}} for logistic regression and
-  {{model.json:cutoffs.28.models.rule_previous_score.pr_auc|.3f}} for the best one-line rule;
-  {{model.json:cutoffs.28.models.gradient_boosting.prevalence|pct1}} of students are at risk. If a lecturer can
-  contact one student in ten, {{model.json:cutoffs.28.models.gradient_boosting.top10.precision|pct0}} of those
-  contacted are truly at risk, which is {{model.json:cutoffs.28.models.gradient_boosting.top10.recall|pct0}} of all
-  at-risk students.
-- **A negative result.** By day 56 gradient boosting adds
-  {{model.json:cutoffs.56.gradient_boosting_vs_best_baseline.pr_auc.difference|+.3f}} PR-AUC over logistic regression
-  and no gain in recall at the top 20%
-  ({{model.json:cutoffs.56.gradient_boosting_vs_best_baseline.recall_top20.difference|+.3f}}); at day 84 its recall at
-  the top 20% is slightly lower ({{model.json:cutoffs.84.gradient_boosting_vs_best_baseline.recall_top20.difference|+.3f}}).
-  The dashboard therefore uses the logistic model, whose reasons can be read off.
+- **Early warning, day 28.** Each 2014 intake is scored by models trained only on intakes whose results were already
+  out. For October 2014 (trained on both 2013 intakes) gradient boosting reaches a PR-AUC of
+  {{model.json:cutoffs.28.results_known_in_time.2014J.models.gradient_boosting.pr_auc|.3f}} against
+  {{model.json:cutoffs.28.results_known_in_time.2014J.models.logistic_regression.pr_auc|.3f}} for logistic regression and
+  {{model.json:cutoffs.28.results_known_in_time.2014J.models.rule_previous_score.pr_auc|.3f}} for the best one-line rule, with
+  {{model.json:cutoffs.28.results_known_in_time.2014J.models.gradient_boosting.prevalence|pct1}} of students at risk. For February 2014 (only
+  February 2013 was finished, three modules) the order flips:
+  {{model.json:cutoffs.28.results_known_in_time.2014B.models.gradient_boosting.pr_auc|.3f}} against
+  {{model.json:cutoffs.28.results_known_in_time.2014B.models.logistic_regression.pr_auc|.3f}}.
+- **What a lecturer gets.** The dashboard uses the logistic model, whose reasons can be read off. If each October 2014
+  class contacts its top one in ten at day 28,
+  {{model.json:cutoffs.28.results_known_in_time.2014J.models.logistic_regression.top10.within_presentation.precision|pct0}} of those contacted are truly at
+  risk, which is {{model.json:cutoffs.28.results_known_in_time.2014J.models.logistic_regression.top10.within_presentation.recall|pct0}} of all at-risk
+  students (gradient boosting: {{model.json:cutoffs.28.results_known_in_time.2014J.models.gradient_boosting.top10.within_presentation.precision|pct0}}
+  and {{model.json:cutoffs.28.results_known_in_time.2014J.models.gradient_boosting.top10.within_presentation.recall|pct0}}).
+- **A negative result.** From day 56 gradient boosting adds little on October 2014
+  ({{model.json:cutoffs.56.results_known_in_time.2014J.gradient_boosting_vs_logistic_regression.difference|+.3f}} PR-AUC
+  over logistic regression at day 56). On February 2014 at day 56 both models lose to the one-line rule on the average
+  score so far ({{model.json:cutoffs.56.results_known_in_time.2014B.models.gradient_boosting.pr_auc|.3f}} and
+  {{model.json:cutoffs.56.results_known_in_time.2014B.models.logistic_regression.pr_auc|.3f}} against
+  {{model.json:cutoffs.56.results_known_in_time.2014B.models.rule_previous_score.pr_auc|.3f}}).
 - **Clustering.** Only {{clustering.json:chosen.k|int}} clusters of early engagement are stable under resampling;
   finer groupings change when students are resampled and are not shown to lecturers.
 - **Language-model digest: a negative result.** A small local model's weekly notes passed an automatic check
@@ -67,9 +76,9 @@ Singapore institution exists, so OULAD stands in. What that means for transfer i
   {{mutation.json:final.killed|int}} of {{mutation.json:final.total|int}} after tests were added for the survivors;
   the last one is equivalent (it cannot change any output). See [Testing](#testing).
 
-## How it maps to two kinds of data role
+## Where to find each part
 
-| Need | Where |
+| Part | Where |
 |---|---|
 | Pipelines and layered data: raw, cleansed, business-ready | `oulad/replay.py`, `oulad/bronze.py`, `sql/silver`, `sql/gold`, [pipeline](#pipeline) |
 | Data quality: validation, documentation, lineage, access, monitoring | `contracts/contracts.yml`, `oulad/contracts.py`, [docs/lineage.md](docs/lineage.md), `sql/access`, run log |
@@ -145,7 +154,7 @@ Three roles, as SQL views (`sql/access`) and as row-level-security roles in the 
 | Role | Sees | Does not see |
 |---|---|---|
 | Lecturer | Student rows for the module-presentations assigned to them | Other modules; gender, disability, deprivation band, age band, region |
-| College management | Aggregates; counts below 5 withheld, plus one more cell where a single hidden cell could be worked out from the total | Any student-level row |
+| College management | Aggregates; counts below 5 withheld, plus one more cell where a single hidden cell could be worked out from the total. Exception: the withdrawal curve is cumulative, so the step between two weeks can show fewer than 5 leavers | Any student-level row |
 | Data engineer | Everything, including quarantine and run logs | n/a |
 
 DuckDB has no users or grants, so the SQL views show and test the logic; they are not an enforcement mechanism. The
@@ -182,7 +191,29 @@ Chosen: {{clustering.json:chosen.k|int}} clusters ({{clustering.json:chosen.rule
 ### Early-warning model
 
 At risk means a final result of Withdrawn or Fail. Features use only what was known at the end of the day before the
-cut-off. Trained on 2013 presentations, tested on 2014; a student in both years is removed from training.
+cut-off.
+
+**What could have been known in time.** Intakes start in February or October and run for about nine months. The
+October 2013 results came out around June 2014, after every cut-off day of the February 2014 intake, so a model
+that scores February 2014 can only have learned from February 2013. Each intake below is scored by models trained on
+the 2013 intakes that had finished; a student in the scored intake is removed from training. Precision and recall are for
+contacting the top fifth of each class. The February 2014 intake contains three modules (CCC, EEE, GGG) that the
+February 2013 training data does not.
+
+{{table:model_in_time}}
+
+The February 2014 classes ended around the end of September 2014, just before the October 2014 classes began. They
+are not in the training data above, because OULAD does not record when results were released. Adding them does not
+change the reading: for October 2014 at day 28 gradient boosting scores
+{{model.json:cutoffs.28.october_2014_with_february_2014_in_training.models.gradient_boosting.pr_auc|.3f}} and logistic regression
+{{model.json:cutoffs.28.october_2014_with_february_2014_in_training.models.logistic_regression.pr_auc|.3f}} (without them
+{{model.json:cutoffs.28.results_known_in_time.2014J.models.gradient_boosting.pr_auc|.3f}} and
+{{model.json:cutoffs.28.results_known_in_time.2014J.models.logistic_regression.pr_auc|.3f}}).
+
+**All 2013 against all 2014.** The pooled comparison below trains on both 2013 intakes and tests on both 2014 intakes;
+a student in both years is removed from training. It gives larger numbers, but for February 2014 it uses results that
+were not out yet, so read it as a comparison of methods, not as what a lecturer would have seen. The module, fairness
+and protected-attribute tables further down use this split.
 
 {{table:model_population}}
 
@@ -343,4 +374,4 @@ results/       JSON behind every number above   tests/        pytest suite
 ```
 
 Licence: code MIT; the data sample and derived tables CC BY 4.0 with attribution to the Open University
-(Kuzilek, Hlosta and Zdrahal, 2017).
+(Kuzilek, Hlosta and Zdrahal, 2017); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

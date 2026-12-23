@@ -1,9 +1,14 @@
 """Cases added after the first mutation run showed which planted bugs no test noticed."""
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 import pytest
 
 from oulad import access
 from tests.helpers import build, mem_lake, rows, sp_key
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def feat(con, cutoff, student):
@@ -57,7 +62,9 @@ def test_first_reason_is_the_largest_positive_contribution():
     train, test, _ = model.split(df)
     lin = model.Linear().fit(model.design(train), train["at_risk"])
     x = model.design(test).head(40)
-    contrib = lin.contributions(x)
+    holds = lin.wording_holds(x)
+    assert (~holds & (lin.contributions(x) > 0)).any().any()      # some parts do point against their wording
+    contrib = lin.contributions(x).where(holds, 0.0)
     reasons = lin.reasons(x)
     for i in range(len(x)):
         row = contrib.iloc[i]
@@ -68,6 +75,53 @@ def test_first_reason_is_the_largest_positive_contribution():
         want = model.REASONS[base + "_missing"] if (top.endswith("_missing") or v != v) else model.REASONS[top].format(v=float(v))
         assert reasons[i][0] == want, (i, top)
         assert len(reasons[i]) == min(3, int((row > 0).sum()))
+
+
+def test_no_reason_contradicts_the_student():
+    """An overlapping input can carry a coefficient of the opposite sign; its sentence would then be false."""
+    from oulad.analytics import model
+    x = pd.DataFrame({c: [1.0, 1.0] for c in model.FEATURES}).assign(clicks_quiz=[500.0, 2.0], n_missed=[0.0, 2.0],
+                                                                     avg_score=[51.0, np.nan], avg_days_late=[0.0, 0.0])
+    lin = model.Linear().fit(x, [0, 1])
+    lin.model.coef_ = np.zeros((1, len(lin.columns)))
+    for c, w in {"clicks_quiz": 1.0, "n_missed": -1.0, "avg_score_missing": -1.0}.items():
+        lin.model.coef_[0][lin.columns.index(c)] = w
+    assert (lin.contributions(x).iloc[0] > 0).sum() == 3 and lin.reasons(x) == [[], []]
+    lin.model.coef_ = -lin.model.coef_                              # signs that agree with the wording
+    assert lin.reasons(x)[0] == [] and set(lin.reasons(x)[1]) == {
+        "little use of quizzes (2 clicks)", "2 assessment(s) due but not submitted", "no assessment score yet"}
+
+
+def test_committed_reasons_agree_with_the_columns_beside_them():
+    s = pd.read_csv(ROOT / "dashboard" / "data" / "student_snapshot.csv", keep_default_na=False)
+    for k in ("Reason1", "Reason2", "Reason3"):
+        assert not (s[k].eq("no assessment score yet") & s["AvgScore"].ne("")).any()
+        assert not s[k].str.startswith("0 assessment(s)").any()
+        for text, col in ((r"^(\d+) assessment\(s\) due but not submitted", "AssessmentsMissed"),
+                          (r"^little activity in the last two weeks \((\d+)", "ClicksLast2w")):
+            v = s[k].str.extract(text)[0].dropna().astype(int)
+            assert (v == s.loc[v.index, col]).all()
+
+
+def test_models_train_only_on_results_that_were_out():
+    from oulad.analytics import model
+    from tests.test_analytics import synthetic
+    df = synthetic()
+    late = df["code_presentation"].eq("2013J")
+    df.loc[df.index[late][::2], "code_presentation"] = "2013B"
+    df.loc[df.index[df["code_presentation"].eq("2014J")][::2], "code_presentation"] = "2014B"
+    res = model.known_in_time(df, 28, n_boot=5)
+    assert res["2014B"]["trained_on"] == ["2013B"] and res["2014J"]["trained_on"] == ["2013B", "2013J"]
+    for intake, known in (("2014B", ["2013B"]), ("2014J", ["2013B", "2013J"])):
+        test = df[df["code_presentation"].eq(intake)]
+        want = df["code_presentation"].isin(known) & ~df["student_key"].isin(test["student_key"]) & df["cutoff_day"].eq(28)
+        assert res[intake]["train_rows"] == want.sum() > 0
+    flipped = df.copy()                                             # results that were not out must not matter
+    flipped.loc[flipped["code_presentation"].eq("2013J"), "at_risk"] = 1 - flipped["at_risk"]
+    again = model.known_in_time(flipped, 28, n_boot=5)
+    assert again["2014B"]["models"] == res["2014B"]["models"] and again["2014J"]["models"] != res["2014J"]["models"]
+    more = model.known_in_time(df, 28, n_boot=5, training=model.WITH_FEBRUARY_2014)["2014J"]
+    assert more["trained_on"] == ["2013B", "2013J", "2014B"] and more["train_rows"] > res["2014J"]["train_rows"]
 
 
 def test_withdrawal_extract_withholds_small_counts():

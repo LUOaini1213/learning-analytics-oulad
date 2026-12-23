@@ -1,7 +1,7 @@
 # learning-analytics-oulad
 
 > **Read this first.** Personal portfolio project on public data, built with AI assistance. It is independent: not
-> affiliated with, commissioned by or endorsed by the Institute of Technical Education (ITE) or the Open University,
+> affiliated with, commissioned by or endorsed by the Open University or any other institution,
 > and it uses no non-public information. Nothing here is in production use. Every input is labelled REAL, DERIVED,
 > ASSUMPTION, ILLUSTRATIVE or SYNTHETIC in the [provenance table](#provenance). Author: Wenjie Luo (GitHub LUOaini1213).
 
@@ -12,12 +12,13 @@ A data pipeline and learning analytics on the Open University Learning Analytics
 rows of daily clicks from a UK distance-learning university. The published extract is replayed **week by week**, as a
 term would unfold, through bronze, silver and gold layers held as Delta Lake tables, with data contracts, a quarantine
 for rejected rows, lineage events, failure drills and role-based access. On top sit descriptive analysis, clustering
-of early engagement, an early-warning model evaluated the way a lecturer would use it, and a three-page Power BI
+of early engagement, an early-warning model tested on later intakes, and a three-page Power BI
 project written as text.
 
-**The data is not from Singapore and not from a vocational college.** No public student-level dataset from a
-Singapore institution exists, so OULAD stands in. What that means for transfer is set out under
-[Limits](#limits-and-what-does-not-transfer).
+**The data is not from Singapore and not from a vocational college.** The author knows of no public student-level
+dataset from a Singapore institution, so OULAD stands in. The stakeholders, their requirements and the teaching
+assignments are invented, and the Power BI project has never been opened in Power BI Desktop. What does not transfer
+is set out under [Limits](#limits-and-what-does-not-transfer).
 
 ## Headline results
 
@@ -32,9 +33,10 @@ Singapore institution exists, so OULAD stands in. What that means for transfer i
   107,828 student-cut-off rows
   (34 columns compared). A separate detector rewrites
   everything dated on or after the cut-off, rebuilds the features on the full data, and finds no column that moves.
+  Both rest on the assumption that a record arrives in the week it is dated.
 - **The source has no primary key for clicks.** 2,195,960 click rows
-  share a student, material and day with another row. They are added up, not treated as duplicates;
-  de-duplicating them would drop about a fifth of the rows.
+  are a second or later row for the same student, material and day. They are added up, not treated as duplicates;
+  keeping one row for each would drop about a fifth of the rows.
 - **Late-arriving records are held, then released.** During the replay up to
   115 real rows (assessment results carried over
   from an earlier attempt and dated the day before the start, for students who registered later) waited in
@@ -43,33 +45,40 @@ Singapore institution exists, so OULAD stands in. What that means for transfer i
 - **Failure drills.** 8 of 8 injected faults were
   detected and 9 of 9 drills ended with the
   lake identical to a clean run (run on the committed sample).
-- **Early warning, day 28.** On presentations from 2014, with a model trained on 2013, gradient boosting reaches a
-  PR-AUC of 0.720 against
-  0.664 for logistic regression and
-  0.624 for the best one-line rule;
-  44.0% of students are at risk. If a lecturer can
-  contact one student in ten, 88% of those
-  contacted are truly at risk, which is 20% of all
-  at-risk students.
-- **A negative result.** By day 56 gradient boosting adds
-  +0.007 PR-AUC over logistic regression
-  and no gain in recall at the top 20%
-  (-0.003); at day 84 its recall at
-  the top 20% is slightly lower (-0.006).
-  The dashboard therefore uses the logistic model, whose reasons can be read off.
+- **Early warning, day 28.** Each 2014 intake is scored by models trained only on intakes whose results were already
+  out. For October 2014 (trained on both 2013 intakes) gradient boosting reaches a PR-AUC of
+  0.675 against
+  0.597 for logistic regression and
+  0.567 for the best one-line rule, with
+  40.8% of students at risk. For February 2014 (only
+  February 2013 was finished, three modules) the order flips:
+  0.676 against
+  0.725.
+- **What a lecturer gets.** The dashboard uses the logistic model, whose reasons can be read off. If each October 2014
+  class contacts its top one in ten at day 28,
+  78% of those contacted are truly at
+  risk, which is 19% of all at-risk
+  students (gradient boosting: 83%
+  and 20%).
+- **A negative result.** From day 56 gradient boosting adds little on October 2014
+  (+0.013 PR-AUC
+  over logistic regression at day 56). On February 2014 at day 56 both models lose to the one-line rule on the average
+  score so far (0.717 and
+  0.694 against
+  0.745).
 - **Clustering.** Only 2 clusters of early engagement are stable under resampling;
   finer groupings change when students are resampled and are not shown to lecturers.
 - **Language-model digest: a negative result.** A small local model's weekly notes passed an automatic check
   93% of the time under the best prompt, but most passing notes still said something wrong
   when read; the fixed template stays the default.
-- **Tests.** 243 tests. Mutation testing: 100 of
+- **Tests.** 248 tests. Mutation testing: 100 of
   108 planted bugs were caught by the suite as first written,
   107 of 108 after tests were added for the survivors;
   the last one is equivalent (it cannot change any output). See [Testing](#testing).
 
-## How it maps to two kinds of data role
+## Where to find each part
 
-| Need | Where |
+| Part | Where |
 |---|---|
 | Pipelines and layered data: raw, cleansed, business-ready | `oulad/replay.py`, `oulad/bronze.py`, `sql/silver`, `sql/gold`, [pipeline](#pipeline) |
 | Data quality: validation, documentation, lineage, access, monitoring | `contracts/contracts.yml`, `oulad/contracts.py`, [docs/lineage.md](docs/lineage.md), `sql/access`, run log |
@@ -199,7 +208,7 @@ Three roles, as SQL views (`sql/access`) and as row-level-security roles in the 
 | Role | Sees | Does not see |
 |---|---|---|
 | Lecturer | Student rows for the module-presentations assigned to them | Other modules; gender, disability, deprivation band, age band, region |
-| College management | Aggregates; counts below 5 withheld, plus one more cell where a single hidden cell could be worked out from the total | Any student-level row |
+| College management | Aggregates; counts below 5 withheld, plus one more cell where a single hidden cell could be worked out from the total. Exception: the withdrawal curve is cumulative, so the step between two weeks can show fewer than 5 leavers | Any student-level row |
 | Data engineer | Everything, including quarantine and run logs | n/a |
 
 DuckDB has no users or grants, so the SQL views show and test the logic; they are not an enforcement mechanism. The
@@ -265,7 +274,62 @@ Chosen: 2 clusters (largest k with mean ARI >= 0.8 and worst-resample ARI >= 0.8
 ### Early-warning model
 
 At risk means a final result of Withdrawn or Fail. Features use only what was known at the end of the day before the
-cut-off. Trained on 2013 presentations, tested on 2014; a student in both years is removed from training.
+cut-off.
+
+**What could have been known in time.** Intakes start in February or October and run for about nine months. The
+October 2013 results came out around June 2014, after every cut-off day of the February 2014 intake, so a model
+that scores February 2014 can only have learned from February 2013. Each intake below is scored by models trained on
+the 2013 intakes that had finished; a student in the scored intake is removed from training. Precision and recall are for
+contacting the top fifth of each class. The February 2014 intake contains three modules (CCC, EEE, GGG) that the
+February 2013 training data does not.
+
+| Cut-off day | Intake scored | Trained on | Model | PR-AUC (95% interval) | Top 20% of each class: precision / recall |
+|---|---|---|---|---|---|
+| 14 | February 2014 (6,655) | 2013B | Rule: fewest clicks in the last two weeks | 0.639 (0.622 to 0.657) | 0.74 / 0.30 |
+| 14 | February 2014 (6,655) | 2013B | Rule: lowest assessment score so far | 0.550 (0.536 to 0.564) | 0.60 / 0.24 |
+| 14 | February 2014 (6,655) | 2013B | Logistic regression | 0.661 (0.644 to 0.679) | 0.75 / 0.30 |
+| 14 | February 2014 (6,655) | 2013B | Gradient boosting | 0.674 (0.656 to 0.694) | 0.74 / 0.30 |
+| 14 | October 2014 (9,332) | 2013B, 2013J | Rule: fewest clicks in the last two weeks | 0.571 (0.554 to 0.587) | 0.65 / 0.31 |
+| 14 | October 2014 (9,332) | 2013B, 2013J | Rule: lowest assessment score so far | 0.424 (0.414 to 0.435) | 0.42 / 0.20 |
+| 14 | October 2014 (9,332) | 2013B, 2013J | Logistic regression | 0.575 (0.557 to 0.594) | 0.67 / 0.32 |
+| 14 | October 2014 (9,332) | 2013B, 2013J | Gradient boosting | 0.613 (0.595 to 0.631) | 0.67 / 0.32 |
+| 28 | February 2014 (6,509) | 2013B | Rule: fewest clicks in the last two weeks | 0.604 (0.587 to 0.621) | 0.73 / 0.30 |
+| 28 | February 2014 (6,509) | 2013B | Rule: lowest assessment score so far | 0.698 (0.683 to 0.712) | 0.77 / 0.32 |
+| 28 | February 2014 (6,509) | 2013B | Logistic regression | 0.725 (0.709 to 0.740) | 0.83 / 0.34 |
+| 28 | February 2014 (6,509) | 2013B | Gradient boosting | 0.676 (0.658 to 0.693) | 0.82 / 0.34 |
+| 28 | October 2014 (9,213) | 2013B, 2013J | Rule: fewest clicks in the last two weeks | 0.550 (0.536 to 0.569) | 0.63 / 0.31 |
+| 28 | October 2014 (9,213) | 2013B, 2013J | Rule: lowest assessment score so far | 0.567 (0.551 to 0.582) | 0.66 / 0.32 |
+| 28 | October 2014 (9,213) | 2013B, 2013J | Logistic regression | 0.597 (0.581 to 0.615) | 0.73 / 0.36 |
+| 28 | October 2014 (9,213) | 2013B, 2013J | Gradient boosting | 0.675 (0.658 to 0.691) | 0.74 / 0.36 |
+| 56 | February 2014 (6,213) | 2013B | Rule: fewest clicks in the last two weeks | 0.666 (0.651 to 0.681) | 0.82 / 0.36 |
+| 56 | February 2014 (6,213) | 2013B | Rule: lowest assessment score so far | 0.745 (0.729 to 0.760) | 0.84 / 0.37 |
+| 56 | February 2014 (6,213) | 2013B | Logistic regression | 0.694 (0.675 to 0.713) | 0.88 / 0.38 |
+| 56 | February 2014 (6,213) | 2013B | Gradient boosting | 0.717 (0.700 to 0.735) | 0.87 / 0.38 |
+| 56 | October 2014 (8,878) | 2013B, 2013J | Rule: fewest clicks in the last two weeks | 0.624 (0.608 to 0.640) | 0.73 / 0.38 |
+| 56 | October 2014 (8,878) | 2013B, 2013J | Rule: lowest assessment score so far | 0.631 (0.617 to 0.646) | 0.75 / 0.39 |
+| 56 | October 2014 (8,878) | 2013B, 2013J | Logistic regression | 0.703 (0.689 to 0.719) | 0.81 / 0.42 |
+| 56 | October 2014 (8,878) | 2013B, 2013J | Gradient boosting | 0.716 (0.703 to 0.730) | 0.81 / 0.42 |
+| 84 | February 2014 (6,022) | 2013B | Rule: fewest clicks in the last two weeks | 0.707 (0.691 to 0.724) | 0.82 / 0.37 |
+| 84 | February 2014 (6,022) | 2013B | Rule: lowest assessment score so far | 0.788 (0.772 to 0.804) | 0.88 / 0.40 |
+| 84 | February 2014 (6,022) | 2013B | Logistic regression | 0.847 (0.836 to 0.859) | 0.94 / 0.43 |
+| 84 | February 2014 (6,022) | 2013B | Gradient boosting | 0.840 (0.828 to 0.852) | 0.94 / 0.43 |
+| 84 | October 2014 (8,570) | 2013B, 2013J | Rule: fewest clicks in the last two weeks | 0.517 (0.502 to 0.531) | 0.57 / 0.32 |
+| 84 | October 2014 (8,570) | 2013B, 2013J | Rule: lowest assessment score so far | 0.649 (0.633 to 0.664) | 0.77 / 0.43 |
+| 84 | October 2014 (8,570) | 2013B, 2013J | Logistic regression | 0.730 (0.716 to 0.743) | 0.81 / 0.45 |
+| 84 | October 2014 (8,570) | 2013B, 2013J | Gradient boosting | 0.738 (0.725 to 0.752) | 0.82 / 0.45 |
+
+The February 2014 classes ended around the end of September 2014, just before the October 2014 classes began. They
+are not in the training data above, because OULAD does not record when results were released. Adding them does not
+change the reading: for October 2014 at day 28 gradient boosting scores
+0.656 and logistic regression
+0.600 (without them
+0.675 and
+0.597).
+
+**All 2013 against all 2014.** The pooled comparison below trains on both 2013 intakes and tests on both 2014 intakes;
+a student in both years is removed from training. It gives larger numbers, but for February 2014 it uses results that
+were not out yet, so read it as a comparison of methods, not as what a lecturer would have seen. The module, fairness
+and protected-attribute tables further down use this split.
 
 | Cut-off day | Students scored (2014) | At risk among them | Training rows (2013) | Training rows dropped (student also in 2014) |
 |---|---|---|---|---|
@@ -410,7 +474,7 @@ passes. Raw model outputs are cached in `results/digest_cache.json` so the scori
 
 ## Testing
 
-- 243 tests run offline on the committed sample and on a hand-written class of seven students
+- 248 tests run offline on the committed sample and on a hand-written class of seven students
   small enough to work every expected value out on paper (`tests/helpers.py`).
 - **Mutation testing.** `scripts/mutate.py` plants 108 bugs one at a time
   (transformations, as-of cut-offs, suppression, the ingest gate, metrics, the DAX in the model files, the security
@@ -497,4 +561,4 @@ results/       JSON behind every number above   tests/        pytest suite
 ```
 
 Licence: code MIT; the data sample and derived tables CC BY 4.0 with attribution to the Open University
-(Kuzilek, Hlosta and Zdrahal, 2017).
+(Kuzilek, Hlosta and Zdrahal, 2017); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
