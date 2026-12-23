@@ -279,7 +279,7 @@ cut-off.
 **What could have been known in time.** Intakes start in February or October and run for about nine months. The
 October 2013 results came out around June 2014, after every cut-off day of the February 2014 intake, so a model
 that scores February 2014 can only have learned from February 2013. Each intake below is scored by models trained on
-the intakes that had finished; a student in the scored intake is removed from training. Precision and recall are for
+the 2013 intakes that had finished; a student in the scored intake is removed from training. Precision and recall are for
 contacting the top fifth of each class. The February 2014 intake contains three modules (CCC, EEE, GGG) that the
 February 2013 training data does not.
 
@@ -317,6 +317,14 @@ February 2013 training data does not.
 | 84 | October 2014 (8,570) | 2013B, 2013J | Rule: lowest assessment score so far | 0.649 (0.633 to 0.664) | 0.77 / 0.43 |
 | 84 | October 2014 (8,570) | 2013B, 2013J | Logistic regression | 0.730 (0.716 to 0.743) | 0.81 / 0.45 |
 | 84 | October 2014 (8,570) | 2013B, 2013J | Gradient boosting | 0.738 (0.725 to 0.752) | 0.82 / 0.45 |
+
+The February 2014 classes ended around the end of September 2014, just before the October 2014 classes began. They
+are not in the training data above, because OULAD does not record when results were released. Adding them does not
+change the reading: for October 2014 at day 28 gradient boosting scores
+0.656 and logistic regression
+0.600 (without them
+0.675 and
+0.597).
 
 **All 2013 against all 2014.** The pooled comparison below trains on both 2013 intakes and tests on both 2014 intakes;
 a student in both years is removed from training. It gives larger numbers, but for February 2014 it uses results that
@@ -553,4 +561,4 @@ results/       JSON behind every number above   tests/        pytest suite
 ```
 
 Licence: code MIT; the data sample and derived tables CC BY 4.0 with attribution to the Open University
-(Kuzilek, Hlosta and Zdrahal, 2017).
+(Kuzilek, Hlosta and Zdrahal, 2017); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

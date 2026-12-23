@@ -63,10 +63,13 @@ REASONS = {
 WORDED = {**{c: -1 for c in FEATURES},
           **{c: 1 for c in ("days_since_last_active", "n_due", "n_banked", "n_missed", "n_late", "num_of_prev_attempts",
                             "studied_credits", "avg_days_late")}}
-# test intake -> the training intakes whose final results were out when it was scored. Intakes start in February (B)
+# test intake -> the 2013 intakes whose final results were out when it was scored. Intakes start in February (B)
 # and October (J) and last about nine months, so October 2013 results came out around June 2014: after every
-# cut-off day of February 2014, before October 2014.
+# cut-off day of February 2014, before October 2014. The February 2014 classes last 234 to 241 days and so ended
+# around the end of September 2014, just before October 2014 began; OULAD does not say when their results were
+# released, so they are left out of the main comparison and added in a second one.
 RESULTS_KNOWN = {"2014B": ["2013B"], "2014J": ["2013B", "2013J"]}
+WITH_FEBRUARY_2014 = {"2014J": ["2013B", "2013J", "2014B"]}
 
 
 def prepare(df: pd.DataFrame) -> pd.DataFrame:
@@ -305,11 +308,11 @@ def run_cutoff(df: pd.DataFrame, cutoff: int, n_boot: int = 300) -> tuple[dict, 
     return res, scored
 
 
-def known_in_time(df: pd.DataFrame, cutoff: int, n_boot: int = 300) -> dict:
-    """The same models per 2014 intake, trained only on intakes whose results were out when it was scored."""
+def known_in_time(df: pd.DataFrame, cutoff: int, n_boot: int = 300, training: dict[str, list[str]] = RESULTS_KNOWN) -> dict:
+    """The same models per 2014 intake, trained only on intakes that had finished when it was scored."""
     d = prepare(df[df["cutoff_day"] == cutoff])
     out = {}
-    for intake, known in RESULTS_KNOWN.items():
+    for intake, known in training.items():
         test = d[d["code_presentation"] == intake]
         train = d[d["code_presentation"].isin(known) & ~d["student_key"].isin(set(test["student_key"]))]
         x_tr, x_te, y = design(train), design(test), test["at_risk"].to_numpy()

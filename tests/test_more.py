@@ -120,6 +120,8 @@ def test_models_train_only_on_results_that_were_out():
     flipped.loc[flipped["code_presentation"].eq("2013J"), "at_risk"] = 1 - flipped["at_risk"]
     again = model.known_in_time(flipped, 28, n_boot=5)
     assert again["2014B"]["models"] == res["2014B"]["models"] and again["2014J"]["models"] != res["2014J"]["models"]
+    more = model.known_in_time(df, 28, n_boot=5, training=model.WITH_FEBRUARY_2014)["2014J"]
+    assert more["trained_on"] == ["2013B", "2013J", "2014B"] and more["train_rows"] > res["2014J"]["train_rows"]
 
 
 def test_withdrawal_extract_withholds_small_counts():

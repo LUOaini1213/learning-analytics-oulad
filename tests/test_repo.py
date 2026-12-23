@@ -112,6 +112,11 @@ def test_prose_claims_still_hold():
     assert oct28["ci_low"] > 0.02 and feb28["ci_high"] < 0                                          # "the order flips"
     assert pr("28", "2014J", "rule_previous_score") > pr("28", "2014J", "rule_recent_clicks_ranking")
     assert all(known[c, "2014J"]["gradient_boosting_vs_logistic_regression"]["difference"] < 0.02 for c in ("56", "84"))
+    for cut, r in m.items():                                            # "adding them does not change the reading"
+        v = r["october_2014_with_february_2014_in_training"]
+        assert v["trained_on"] == ["2013B", "2013J", "2014B"] and v["train_rows"] > known[cut, "2014J"]["train_rows"]
+        assert (v["gradient_boosting_vs_logistic_regression"]["difference"] > 0.02) == (cut in ("14", "28"))
+        assert (known[cut, "2014J"]["gradient_boosting_vs_logistic_regression"]["difference"] > 0.02) == (cut in ("14", "28"))
     assert pr("56", "2014B", "rule_previous_score") > max(pr("56", "2014B", k) for k in ("gradient_boosting", "logistic_regression"))
     lr = known["28", "2014J"]["models"]["logistic_regression"]["top20"]["within_presentation"]
     assert 0.70 < lr["precision"] < 0.80 and lr["recall"] < 0.5        # "one flagged student in four was fine"
@@ -177,6 +182,7 @@ def test_read_this_first_and_disclaimers():
     assert "ASSUMPTION" in (ROOT / "docs" / "requirements.md").read_text(encoding="utf-8")
     lic = (ROOT / "LICENSE").read_text(encoding="utf-8")
     assert "MIT License" in lic and "Copyright (c) 2026 Wenjie Luo (LUOaini1213)" in lic
+    assert "not\ncovered by this licence" in (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
 
 
 def test_provenance_labels_and_sources():
