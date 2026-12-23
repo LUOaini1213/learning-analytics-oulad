@@ -37,7 +37,7 @@ already left is not listed; the flag is limited to a share of the class the lect
 | M1 | How many students do we lose, and when? | Registrations and unregistration dates | `dim_student_presentation` | Withdrawal Rate, Still Registered Share | Cards; curve by week and module |
 | M2 | Which modules need a closer look? | Final results by module-presentation | `dim_student_presentation` | At-risk Rate, Pass Rate | Bar chart by module-presentation |
 | M3 | Do outcomes differ between groups of learners? | Results by one attribute at a time, never crossed | `dim_student_presentation` | Group At-risk Rate | Table by attribute and group |
-| M4 | Can I trust that no individual can be identified? | Counts below 5 withheld; no way to recover them from totals | access views | Cells Withheld | Card; blank cells |
+| M4 | Can I trust that no individual can be identified? | Counts below 5 withheld; no way to recover them from totals within a breakdown (not met by the cumulative withdrawal curve, whose weekly steps can be below 5) | access views | Cells Withheld | Card; blank cells |
 
 Rules: aggregates only; any count below 5 is withheld together with any rate that would reveal it; attributes are
 shown one at a time, because crossing them produces small cells.

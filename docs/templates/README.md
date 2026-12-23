@@ -154,7 +154,7 @@ Three roles, as SQL views (`sql/access`) and as row-level-security roles in the 
 | Role | Sees | Does not see |
 |---|---|---|
 | Lecturer | Student rows for the module-presentations assigned to them | Other modules; gender, disability, deprivation band, age band, region |
-| College management | Aggregates; counts below 5 withheld, plus one more cell where a single hidden cell could be worked out from the total | Any student-level row |
+| College management | Aggregates; counts below 5 withheld, plus one more cell where a single hidden cell could be worked out from the total. Exception: the withdrawal curve is cumulative, so the step between two weeks can show fewer than 5 leavers | Any student-level row |
 | Data engineer | Everything, including quarantine and run logs | n/a |
 
 DuckDB has no users or grants, so the SQL views show and test the logic; they are not an enforcement mechanism. The

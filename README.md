@@ -71,7 +71,7 @@ is set out under [Limits](#limits-and-what-does-not-transfer).
 - **Language-model digest: a negative result.** A small local model's weekly notes passed an automatic check
   93% of the time under the best prompt, but most passing notes still said something wrong
   when read; the fixed template stays the default.
-- **Tests.** 246 tests. Mutation testing: 100 of
+- **Tests.** 248 tests. Mutation testing: 100 of
   108 planted bugs were caught by the suite as first written,
   107 of 108 after tests were added for the survivors;
   the last one is equivalent (it cannot change any output). See [Testing](#testing).
@@ -208,7 +208,7 @@ Three roles, as SQL views (`sql/access`) and as row-level-security roles in the 
 | Role | Sees | Does not see |
 |---|---|---|
 | Lecturer | Student rows for the module-presentations assigned to them | Other modules; gender, disability, deprivation band, age band, region |
-| College management | Aggregates; counts below 5 withheld, plus one more cell where a single hidden cell could be worked out from the total | Any student-level row |
+| College management | Aggregates; counts below 5 withheld, plus one more cell where a single hidden cell could be worked out from the total. Exception: the withdrawal curve is cumulative, so the step between two weeks can show fewer than 5 leavers | Any student-level row |
 | Data engineer | Everything, including quarantine and run logs | n/a |
 
 DuckDB has no users or grants, so the SQL views show and test the logic; they are not an enforcement mechanism. The
@@ -466,7 +466,7 @@ passes. Raw model outputs are cached in `results/digest_cache.json` so the scori
 
 ## Testing
 
-- 246 tests run offline on the committed sample and on a hand-written class of seven students
+- 248 tests run offline on the committed sample and on a hand-written class of seven students
   small enough to work every expected value out on paper (`tests/helpers.py`).
 - **Mutation testing.** `scripts/mutate.py` plants 108 bugs one at a time
   (transformations, as-of cut-offs, suppression, the ingest gate, metrics, the DAX in the model files, the security
