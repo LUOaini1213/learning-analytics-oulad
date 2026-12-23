@@ -104,9 +104,18 @@ def test_prose_claims_still_hold():
         assert abs(r["ablation_with_protected_attributes"]["vs_main_model_pr_auc"]["difference"]) <=             RES["model.json"]["ablation_max_abs_pr_auc_difference"] < 0.02
         assert r["split"]["students_on_both_sides_after_split"] == 0
         assert not r["by_module"]["CCC"]["in_training_data"]
-    lr = m["28"]["models"]["logistic_regression"]["top20"]
+    known = {(c, i): v for c, r in m.items() for i, v in r["results_known_in_time"].items()}
+    pr = lambda c, i, k: known[c, i]["models"][k]["pr_auc"]
+    assert all(v["trained_on"] == (["2013B"] if i == "2014B" else ["2013B", "2013J"]) for (_, i), v in known.items())
+    assert known["28", "2014B"]["modules_in_training"] == ["BBB", "DDD", "FFF"]                      # "three modules"
+    oct28, feb28 = (known["28", i]["gradient_boosting_vs_logistic_regression"] for i in ("2014J", "2014B"))
+    assert oct28["ci_low"] > 0.02 and feb28["ci_high"] < 0                                          # "the order flips"
+    assert pr("28", "2014J", "rule_previous_score") > pr("28", "2014J", "rule_recent_clicks_ranking")
+    assert all(known[c, "2014J"]["gradient_boosting_vs_logistic_regression"]["difference"] < 0.02 for c in ("56", "84"))
+    assert pr("56", "2014B", "rule_previous_score") > max(pr("56", "2014B", k) for k in ("gradient_boosting", "logistic_regression"))
+    lr = known["28", "2014J"]["models"]["logistic_regression"]["top20"]["within_presentation"]
     assert 0.70 < lr["precision"] < 0.80 and lr["recall"] < 0.5        # "one flagged student in four was fine"
-    assert m["14"]["models"]["logistic_regression"]["top20"]["precision"] < lr["precision"]
+    assert known["14", "2014J"]["models"]["logistic_regression"]["top20"]["within_presentation"]["precision"] < lr["precision"]
     f = m["28"]["fairness_gradient_boosting"]
     assert max(f, key=lambda k: f[k]["recall_gap"]) == "age_band"
     canary = RES["model.json"]["canary_shuffled_labels"]
@@ -157,7 +166,7 @@ def test_read_this_first_and_disclaimers():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     head = readme[:900]
     for phrase in ("Read this first", "Personal portfolio project on public data, built with AI assistance", "not\n> affiliated with",
-                   "Institute of Technical Education", "Open University", "no non-public information", "Wenjie Luo (GitHub LUOaini1213)"):
+                   "Open University", "no non-public information", "Wenjie Luo (GitHub LUOaini1213)"):
         assert phrase in head, phrase
     assert "Not opened in Power BI Desktop" in readme and "No Spark was run" in readme
     assert "The data is not from Singapore" in readme
@@ -194,7 +203,7 @@ def test_nothing_private_or_bulky_is_tracked():
     names = [p.relative_to(ROOT).as_posix() for p in files]
     assert not [n for n in names if n.startswith(("data/raw/", "lake/", ".venv/")) or n.endswith((".zip", ".parquet", ".duckdb"))]
     email = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}")
-    path = re.compile(r"[A-Z]:[\\/]Users[\\/]|/Users/[A-Za-z]|/home/[a-z]")
+    path = re.compile(r"[A-Z]:[\\/]+Users[\\/]|[\\/]Users[\\/]+[A-Za-z]|/home/[a-z]", re.I)
     secret = re.compile(r"(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][A-Za-z0-9_\-]{12,}", re.I)
     for p in files:
         if not p.exists() or p.suffix in (".png",) or p.stat().st_size > 5e6:

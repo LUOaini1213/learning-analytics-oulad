@@ -1,6 +1,6 @@
 # From stakeholder questions to data, measures and visuals
 
-Personal portfolio project; not affiliated with or endorsed by ITE or the Open University.
+Personal portfolio project; not affiliated with or endorsed by the Open University.
 
 **Everything about the stakeholders on this page is an ASSUMPTION.** Nobody was interviewed. The three personas are
 hypothetical, written to show how a question is turned into a data requirement, a measure and a visual, and to give

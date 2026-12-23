@@ -1,6 +1,6 @@
 # Reading the "My module this week" page: a guide for lecturers
 
-Personal portfolio project on public UK distance-learning data; not affiliated with or endorsed by ITE or the Open
+Personal portfolio project on public UK distance-learning data; not affiliated with or endorsed by the Open
 University. This is a sample of the training material that would go with such a page. The report has not been
 rendered in Power BI; the static preview in `dashboard/preview.html` shows the same figures.
 
@@ -50,12 +50,12 @@ One row per student, highest risk score first. Students are shown by a code, not
 A flag means: **among your students, this one's recent activity and assessment record look most like those of
 earlier students who went on to withdraw or fail.**
 
-How often is it right? On the 2014 classes in this data, at day 28:
+How often is it right? On the October 2014 classes in this data, at day 28:
 
-- of the students flagged when one in five is flagged,
-  75% did go on to withdraw or fail. So roughly
+- of the students flagged when one in five of each class is flagged,
+  73% did go on to withdraw or fail. So roughly
   one flagged student in four was fine;
-- the flagged group contained 34% of all the
+- the flagged group contained 36% of all the
   students who went on to withdraw or fail. So most students who struggled were **not** on the list.
 
 A flag does not mean:
@@ -85,5 +85,5 @@ differently through the behaviour it does see; the README reports those gaps.
   institution and should not be assumed to hold elsewhere.
 - Scores are treated as known on the day work is handed in. In practice marking takes time.
 - Early in term there is little to go on: at day 14 the list is right less often than at day 28
-  (69% of flagged students at risk, against
-  75%).
+  (67% of flagged students at risk, against
+  73%).
